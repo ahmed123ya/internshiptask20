@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Context-Aware Chatbot</title>
+    <style>
+        body {
+            background-color: #1e1e2f;
+            color: #f0f0f0;
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        h1 {
+            color: #00ffff;
+        }
+
+        #chat-box {
+            width: 90%;
+            max-width: 600px;
+            height: 400px;
+            overflow-y: auto;
+            border: 1px solid #444;
+            padding: 15px;
+            border-radius: 10px;
+            background-color: #2e2e3e;
+            margin-bottom: 10px;
+        }
+
+        input[type="text"] {
+            width: 75%;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            margin-right: 5px;
+        }
+
+        button {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 8px;
+            background-color: #00ffff;
+            color: #000;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background-color: #00cccc;
+        }
+    </style>
+</head>
+<body>
+    <h1>🤖 Context-Aware Chatbot</h1>
+
+    <div id="chat-box"></div>
+
+    <div>
+        <input type="text" id="user-input" placeholder="Type your message..." />
+        <button onclick="sendMessage()">Send</button>
+        <button onclick="startListening()">🎙️ Speak</button>
+    </div>
+
+    <script>
+        async function sendMessage() {
+            let input = document.getElementById("user-input");
+            let msg = input.value.trim();
+            if (!msg) return;
+            document.getElementById("chat-box").innerHTML += `<p><strong>You:</strong> ${msg}</p>`;
+            input.value = "";
+
+            const res = await fetch("/chat", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ message: msg })
+            });
+
+            const data = await res.json();
+            const botMsg = data.response;
+            document.getElementById("chat-box").innerHTML += `<p><strong>Bot:</strong> ${botMsg}</p>`;
+
+            // Speak the bot response
+            const synth = window.speechSynthesis;
+            const utter = new SpeechSynthesisUtterance(botMsg);
+            synth.speak(utter);
+        }
+
+        function startListening() {
+            const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+            recognition.lang = 'en-US';
+            recognition.onresult = function (event) {
+                const transcript = event.results[0][0].transcript;
+                document.getElementById("user-input").value = transcript;
+                sendMessage();
+            };
+            recognition.start();
+        }
+    </script>
+</body>
+</html>
